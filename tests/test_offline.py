@@ -25,6 +25,7 @@ HQ = "hubspot/company-euroguard-health-systems"
 @pytest.fixture(autouse=True)
 def fresh(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "RECORDS", tmp_path / "records.sqlite")
+    monkeypatch.setattr(config, "MAX_COST_USD", 0.60)      # whatever this machine's own settings say
 
 
 def play(*turns):
