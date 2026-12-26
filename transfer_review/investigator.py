@@ -70,9 +70,11 @@ def trim(messages: list[dict], fixed: float, limit: float) -> int:
 
 
 def opening_checks(form: dict) -> list[tuple[str, dict]]:
-    """Exact checks that need nothing from the model. (Capacity needs a reserve figure from Redwood's policy first.)"""
+    """Exact checks that need nothing from the model. """
     if form["kind"] == "sharing":
         return [("check_limits", {})]
+    if form["kind"] == "capacity":                       # shows where the answer flips; the model must still find the real figure
+        return [("check_capacity", {"reserve_percent": r}) for r in (10, 20, 30, 40, 50)]
     if form["kind"] == "security":
         return [("check_software", {"product": s["product"]}) for s in form["software"]]
     return []
@@ -103,6 +105,9 @@ async def investigate(request_id: str, model: str = "default", run_id: int | Non
             for name, args in opening_checks(form):                 # exact checks cost nothing, so they are never left to chance
                 r = await client.call_tool(name, args)
                 messages[0]["content"] += f"\n\nExact check already run ({name} {json.dumps(args)}):\n{r.content[0].text}"
+            if checker.laws(form):
+                messages[0]["content"] += "\n\nLaws this kind of data touches. Read each one before you rule:\n" + "\n".join(
+                    f"- {law['name']}: start with {law['start']}" for law in checker.laws(form))
             nudged, scale = False, 1.0           # scale: this model's real token count against our guess
             while box.ruling is None:
                 if use["steps"] >= config.MAX_STEPS:
@@ -144,12 +149,14 @@ async def investigate(request_id: str, model: str = "default", run_id: int | Non
                 box.closing = left <= CLOSING_STEPS
                 results.append({"type": "text", "text": progress(box, left)})
                 messages.append({"role": "user", "content": results})
-        unchecked = box.ruling is None and box.draft is not None
-        box.ruling = box.ruling or box.draft
+        unchecked, trimmed = box.ruling is None and box.draft is not None, box.ruling is None and box.draft is None and box.salvage is not None
+        box.ruling = box.ruling or box.draft or box.salvage
         facts = checker.sharing(form) if form["kind"] == "sharing" else []
         flags = checker.second_look(form, box.ruling, facts) if box.ruling else []
         if unchecked:
             flags.append("The investigator ran out of room before checking this draft against its quotes.")
+        if trimmed:
+            flags.append("The investigator ran out of room. Reasons it gave without a quote were removed from this draft.")
         status = "ready" if box.ruling and not flags else "escalated"
     except Exception as e:                              # the request must never vanish: record it and say what broke
         while isinstance(e, BaseExceptionGroup):

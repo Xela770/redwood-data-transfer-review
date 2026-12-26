@@ -75,6 +75,7 @@ class ToolBox:
         self.evidence: list[dict] = []
         self.ruling: dict | None = None
         self.draft: dict | None = None  # the first version, waiting for the investigator's own check
+        self.salvage: dict | None = None  # the supported part of a refused draft, used only if time runs out
         self.closing = False            # near the step limit: only saving quotes and submitting still work
         self.seen: set[str] = {f"form:{form['id']}", "partnership:overview"}
 
@@ -184,6 +185,13 @@ class ToolBox:
             raise Refused("Give at least one reason.")
         byn = {e["n"]: e for e in self.evidence}
 
+        def supported(points):
+            good = [p for p in points if isinstance(p, dict) and p.get("evidence") and all(n in byn for n in p["evidence"])]
+            return [{"text": p["text"], "evidence": [byn[n] for n in p["evidence"]]} for p in good]
+        rest = {"answer": answer, "summary": summary, "conflicts": conflicts or [], "missing": missing or [], "would_change_it": would_change_it}
+        if supported(reasons) and len(supported(conditions)) == len(conditions):       # a dropped condition would change the answer
+            self.salvage = {**rest, "reasons": supported(reasons), "conditions": supported(conditions)}
+
         def linked(points):
             out = []
             for p in points:
@@ -193,13 +201,13 @@ class ToolBox:
                     raise Refused(f"Every reason and condition needs saved evidence. Problem with: {p.get('text', '')[:80]!r} {bad or ''}")
                 out.append({"text": p["text"], "evidence": [byn[n] for n in nums]})
             return out
-        ruling = {"answer": answer, "summary": summary, "reasons": linked(reasons), "conditions": linked(conditions),
-                       "conflicts": conflicts or [], "missing": missing or [], "would_change_it": would_change_it}
+        ruling = {**rest, "reasons": linked(reasons), "conditions": linked(conditions)}
         if self.draft is None:
             self.draft = ruling
             pairs = "\n".join(f"- You say: {p['text']}\n" + "\n".join(f"  Quote {e['n']} ({e['source']}): {e['quote']}" for e in p["evidence"])
                               for p in ruling["reasons"] + ruling["conditions"])
             return ("Not sent yet. Check your draft against its quotes. A reader who sees only the quote must be able to confirm the sentence. "
+                    "Facts about this request, such as how many people or whether it is paid, need a quote from the form. "
                     "Where a quote does not show it, cite the right quote, save a better one, soften the sentence or drop it. "
                     "Check that the answer still follows, then call submit_ruling again with the final version.\n" + pairs)
         self.ruling = ruling

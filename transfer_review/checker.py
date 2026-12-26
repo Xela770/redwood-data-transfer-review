@@ -19,6 +19,19 @@ def _limit(name: str) -> dict:
     return rules.limits()[name]
 
 
+def laws(form: dict) -> list[dict]:
+    """The bodies of law this kind of data always touches. It says where to look, never what the answer is."""
+    if form["kind"] != "sharing" or form["data"]["identifiability"] in ("public", "aggregate"):
+        return []
+    out = []
+    if "US" in form["data"]["subjects_from"]:
+        out.append({"name": "US health privacy rules (HIPAA)", "prefix": "rule:45cfr", "start": "45cfr164.502, 45cfr164.512 and 45cfr164.514"})
+        out.append({"name": "US bulk data rule", "prefix": "rule:28cfr202", "start": "28cfr202.205, 28cfr202.206 and 28cfr202.214"})
+    if "EU" in form["data"]["subjects_from"]:
+        out.append({"name": "EU data protection law (GDPR)", "prefix": "rule:gdpr", "start": "gdpr-article9, gdpr-article44 and gdpr-article46"})
+    return out
+
+
 def sharing(form: dict) -> list[dict]:
     d, to = form["data"], form["recipient"]
     facts: list[dict] = []
@@ -26,6 +39,10 @@ def sharing(form: dict) -> list[dict]:
     people, category = int(d.get("people") or 0), d.get("category", "personal_health")
     places = {to["country"], *form.get("processing", {}).get("countries", [])}
     if not personal:
+        lim = _limit("us_bulk")
+        for p in sorted(places & set(lim["countries"])):
+            facts.append(_fact(f"{p} is a listed country of concern under the US bulk data rule. Check whether this data falls under that rule at all.",
+                               lim["countries_source"], lim["countries_quote"], "check"))
         facts.append(_fact(f"The form describes this data as {d['identifiability']}, not records about individual people. "
                            "Confirm that before relying on it.", f"form:{form['id']}", f"identifiability: {d['identifiability']}", "check"))
     if personal and "US" in d["subjects_from"]:
@@ -117,6 +134,10 @@ def second_look(form: dict, ruling: dict, facts: list[dict]) -> list[str]:
         flags.append("The answer is no, but no hard limit was hit and no Redwood document is cited.")
     if form["kind"] == "sharing" and ans != "no" and not any(s.startswith("rule:") for s in used):
         flags.append("No official rule is cited.")
+    if ans != "no":
+        for law in laws(form):
+            if not any(s.startswith(law["prefix"]) for s in used):
+                flags.append(f"This data falls under the {law['name']}, but the ruling cites none of it.")
     if form["kind"] == "capacity":
         sums = [capacity(form, float(s.split("@")[1])) for s in used if s.startswith("calc:capacity@")]
         if not sums:

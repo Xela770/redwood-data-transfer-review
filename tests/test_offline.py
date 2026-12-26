@@ -236,6 +236,20 @@ def test_a_reply_cut_off_for_length_does_not_end_the_run():
     assert run["steps"] == 3 and "cut off for length" not in run["note"]
 
 
+def test_a_refused_draft_is_kept_without_its_unsupported_reasons_if_time_runs_out(monkeypatch):
+    monkeypatch.setattr(config, "MAX_STEPS", 2)
+    save = ("save_evidence", {"source": "form:P1", "quote": "Aurora keeps the key.", "point": "p"})
+    end = ("submit_ruling", {"answer": "no", "summary": "s", "reasons": [{"text": "a", "evidence": [1]}, {"text": "b", "evidence": []}], "would_change_it": "w"})
+    run = store.run(asyncio.run(investigator.investigate("P1", "x", chat=play([save], [end]))))
+    assert [r["text"] for r in run["ruling"]["reasons"]] == ["a"] and run["status"] == "escalated" and "removed" in run["flags"][-1]
+
+
+def test_a_law_that_was_never_cited_is_flagged():
+    r = {"answer": "yes", "reasons": [{"text": "r", "evidence": [{"source": "rule:28cfr202.214"}]}]}
+    assert [f for f in checker.second_look(requests.get("P1"), r, []) if "HIPAA" in f]
+    assert not checker.laws(requests.get("P3"))
+
+
 def test_a_short_answer_on_the_form_can_be_quoted():
     assert not ToolBox(requests.get("P3")).call("save_evidence", {"source": "form:P3", "quote": "No payment", "point": "p"})[1]
 
