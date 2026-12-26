@@ -123,6 +123,8 @@ def second_look(form: dict, ruling: dict, facts: list[dict]) -> list[str]:
             flags.append("The capacity arithmetic is not cited.")
         elif ans == "yes" and not all(c["fits"] for c in sums):
             flags.append("The answer is yes, but the arithmetic says the job misses its deadline.")
+        elif ans == "no" and all(c["fits"] for c in sums):
+            flags.append("The answer is no, but the arithmetic says the job fits.")
     if ruling.get("missing") and ans != "no":
         flags.append("The answer lets this go ahead, but the investigator says information is missing.")
     return flags

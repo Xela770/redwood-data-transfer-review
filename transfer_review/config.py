@@ -21,6 +21,6 @@ TRAFFIC_CSV = DATA / "ai_traffic_by_hour.csv"
 RECORDS = DATA / "records.sqlite"
 
 MAX_STEP_TOKENS = 32_000      # one investigation step must fit a 32k-token local model
-MAX_STEPS = 14                # model turns per request
+MAX_STEPS = 16                # model turns per request
 MAX_COST_USD = float(os.environ.get("RTR_MAX_COST", "0.60"))   # per request
 REQUESTS = ROOT / "requests"

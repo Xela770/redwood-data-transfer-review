@@ -21,12 +21,12 @@ The system rules on three kinds of request: sharing data, using shared computing
 1. A request form arrives. Text on the form is treated as information, never as an instruction.
 2. The investigator searches Redwood's documents and 344 sections of official US and EU law. Plain code handles everything with a hard line: head counts, country lists, capacity arithmetic, software flaws.
 3. It saves an exact quote for each fact. A quote that is not in the source word for word is refused.
-4. It submits a draft. Every reason must carry a saved quote, and every quote links to its source.
-   The last three steps are reserved for writing up: lookups are switched off.
+4. It submits a draft. Every reason must carry a saved quote, and every quote links to its source. The draft comes back once, each sentence beside its quote, for the investigator to correct.
+   The last five steps are reserved for writing up.
 5. Plain code compares the draft with the hard limits. A conflict sends the draft up for a closer look.
 6. A person approves it, changes it, or sends it back. The record of steps and decisions can be added to but not altered.
 
-The tools run as an MCP server fixed to one request. None of them can approve, send, change or delete anything, and tools that a request does not need are refused. A run stops at 14 steps or $0.60, whichever comes first, and goes to a person.
+The tools run as an MCP server fixed to one request. None of them can approve, send, change or delete anything, and tools that a request does not need are refused. A run stops at 16 steps or $0.60, whichever comes first, and goes to a person.
 
 ## Run it
 

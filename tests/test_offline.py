@@ -43,6 +43,9 @@ def play(*turns):
 
 
 def go(request_id, *turns):
+    last = turns[-1]
+    if not isinstance(last, str) and last[-1][0] == "submit_ruling":
+        turns = (*turns, [last[-1]])                 # the draft comes back once, so it is sent twice
     chat = play(*turns)
     run = store.run(asyncio.run(investigator.investigate(request_id, "stand-in", chat=chat)))
     return run, chat
@@ -95,7 +98,8 @@ def test_bad_rulings_are_refused(change):
     box.call("save_evidence", {"source": "form:P2", "quote": "Deleted after 7 days", "point": "p"})
     good = {"answer": "no", "summary": "s", "reasons": [{"text": "r", "evidence": [1]}], "would_change_it": "w"}
     assert box.call("submit_ruling", {**good, **change})[1] and box.ruling is None
-    assert not box.call("submit_ruling", good)[1]
+    assert not box.call("submit_ruling", good)[1] and box.ruling is None
+    assert not box.call("submit_ruling", good)[1] and box.ruling["answer"] == "no"
 
 
 def test_the_mcp_server_gives_the_same_locked_tools():
@@ -161,8 +165,8 @@ def test_software_match_is_by_whole_word():
 # ---- the investigation ----
 def test_full_run_keeps_quotes_and_waits_for_a_person():
     run, _ = go("P2", *GOOD_P2)
-    assert run["status"] == "ready" and run["ruling"]["answer"] == "no" and run["steps"] == 3
-    assert run["cost_usd"] == pytest.approx(0.03) and store.latest_decision(run["id"]) is None
+    assert run["status"] == "ready" and run["ruling"]["answer"] == "no" and run["steps"] == 4
+    assert run["cost_usd"] == pytest.approx(0.04) and store.latest_decision(run["id"]) is None
 
 
 def test_yes_against_a_hard_limit_is_flagged():
@@ -199,12 +203,43 @@ def test_steps_stay_under_the_size_limit_and_keep_evidence():
 
 
 def test_the_last_steps_are_for_writing_up_not_looking_up(monkeypatch):
-    monkeypatch.setattr(config, "MAX_STEPS", 5)
+    monkeypatch.setattr(config, "MAX_STEPS", 7)
     look, save = [("search_rules", {"query": "health"})], ("save_evidence", {"source": "form:P1", "quote": "Aurora keeps the key.", "point": "p"})
     end = ("submit_ruling", {"answer": "no", "summary": "s", "reasons": [{"text": "r", "evidence": [1]}], "would_change_it": "w"})
     run, _ = go("P1", look, look, look, [save], [end])
     calls = [ev["data"] for ev in store.events(run["id"]) if ev["kind"] == "tool"]
-    assert [c["refused"] for c in calls] == [False, False, True, False, False] and run["ruling"]["answer"] == "no"
+    assert [c["refused"] for c in calls] == [False, False, False, True, False, False, False] and run["ruling"]["answer"] == "no"
+
+
+def test_a_draft_is_returned_once_beside_its_quotes_and_kept_if_time_runs_out(monkeypatch):
+    save = ("save_evidence", {"source": "form:P1", "quote": "Aurora keeps the key.", "point": "p"})
+    end = ("submit_ruling", {"answer": "no", "summary": "s", "reasons": [{"text": "Nobody holds a key", "evidence": [1]}], "would_change_it": "w"})
+    box = ToolBox(requests.get("P1"))
+    box.call(*save)
+    text, _ = box.call(*end)
+    assert "You say: Nobody holds a key" in text and "Aurora keeps the key." in text and box.ruling is None
+    monkeypatch.setattr(config, "MAX_STEPS", 2)
+    run = store.run(asyncio.run(investigator.investigate("P1", "x", chat=play([save], [end]))))
+    assert run["ruling"]["answer"] == "no" and run["status"] == "escalated" and "ran out of room" in run["flags"][-1]
+
+
+def test_a_reply_cut_off_for_length_does_not_end_the_run():
+    chat, first = play([("check_limits", {})], "x", "y"), []
+
+    def cut(*a, **k):
+        r = chat(*a, **k)
+        if not first:
+            first.append(1)
+            r.content, r.stop_reason = [], "max_tokens"
+        return r
+    run = store.run(asyncio.run(investigator.investigate("P1", "x", chat=cut)))
+    assert run["steps"] == 3 and "cut off for length" not in run["note"]
+
+
+def test_a_no_against_the_capacity_arithmetic_is_flagged():
+    form = requests.get("P5")
+    r = {"answer": "no", "reasons": [{"text": "r", "evidence": [{"source": "calc:capacity@10"}]}]}
+    assert checker.second_look(form, r, []) == ["The answer is no, but the arithmetic says the job fits."]
 
 
 def test_search_finds_real_company_documents():
@@ -280,7 +315,7 @@ def test_a_run_over_the_network_in_openai_format(monkeypatch):
     from http.server import BaseHTTPRequestHandler, HTTPServer
     calls = [("check_limits", "{}"), ("save_evidence", '{"source": "form:P1", "quote": "Aurora kee'),       # the second is cut off
              ("save_evidence", json.dumps({"source": "form:P1", "quote": "Aurora keeps the key.", "point": "p"})),
-             ("submit_ruling", json.dumps({"answer": "yes", "summary": "s", "reasons": [{"text": "r", "evidence": [1]}], "would_change_it": "w"}))]
+             *[("submit_ruling", json.dumps({"answer": "yes", "summary": "s", "reasons": [{"text": "r", "evidence": [1]}], "would_change_it": "w"}))] * 2]
     seen = []
 
     class Provider(BaseHTTPRequestHandler):
@@ -303,5 +338,5 @@ def test_a_run_over_the_network_in_openai_format(monkeypatch):
     monkeypatch.setenv("NO_PROXY", "127.0.0.1")
     run = store.run(asyncio.run(investigator.investigate("P1", "local:test")))
     web.shutdown()
-    assert run["steps"] == 4 and run["ruling"]["answer"] == "yes", run["note"]
+    assert run["steps"] == 5 and run["ruling"]["answer"] == "yes", run["note"]
     assert "No official rule is cited." in run["flags"] and run["status"] == "escalated"

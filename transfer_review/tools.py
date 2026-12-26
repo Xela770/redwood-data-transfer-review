@@ -14,6 +14,9 @@ READ_SIZE = 4500
 SOURCES = ("confluence", "jira", "slack", "gmail", "google_drive", "hubspot", "fireflies", "github", "linear")
 
 
+WRITING_UP = ("check_limits", "check_capacity", "check_software", "save_evidence", "submit_ruling")    # still open near the step limit
+
+
 class Refused(Exception):
     """The call was not carried out. The message says what to do instead."""
 
@@ -54,7 +57,7 @@ SPECS: dict[str, dict] = {
                       "Source ids start with company:, rule:, flaw:, calc:, partnership: or form:. Saved evidence stays in view; older reading does not.",
                       "schema": _obj({"source": _s("For example 'rule:28cfr202.205' or 'company:confluence/...'."),
                                       "quote": _s("One or two sentences, word for word."), "point": _s("What this shows for this request.")})},
-    "submit_ruling": {"kinds": ALL, "description": "Hand the finished draft to the human reviewer. This ends the investigation. It does not approve anything.",
+    "submit_ruling": {"kinds": ALL, "description": "Hand the finished draft to the human reviewer. The first time, it comes back once for you to check. It does not approve anything.",
                       "schema": _obj({"answer": _s("The ruling.", enum=["yes", "no", "only_if"]),
                                       "summary": _s("Two or three plain sentences a manager can act on."),
                                       "reasons": {"type": "array", "items": _POINT, "description": "Every fact the ruling relies on, each with evidence."},
@@ -71,6 +74,7 @@ class ToolBox:
         self.form, self.log = form, log or (lambda kind, data: None)
         self.evidence: list[dict] = []
         self.ruling: dict | None = None
+        self.draft: dict | None = None  # the first version, waiting for the investigator's own check
         self.closing = False            # near the step limit: only saving quotes and submitting still work
         self.seen: set[str] = {f"form:{form['id']}", "partnership:overview"}
 
@@ -85,7 +89,7 @@ class ToolBox:
                 raise Refused(f"'{name}' is not available for this request.")
             if self.ruling:
                 raise Refused("The ruling is already submitted.")
-            if self.closing and name not in ("save_evidence", "submit_ruling"):
+            if self.closing and name not in WRITING_UP:
                 raise Refused("Lookups are over for this request. Save any last quotes, then submit the ruling.")
             schema = SPECS[name]["schema"]
             unknown = set(args) - set(schema["properties"])
@@ -153,7 +157,7 @@ class ToolBox:
             return f"No entry for '{product}'. The list only holds flaws known to be under attack, so this does not prove the product is safe."
         for h in hits[:4]:
             self.seen.add("flaw:" + h["cveID"])
-        return (f"{len(hits)} entries, newest first. The list gives no version numbers.\n\n" +
+        return (f"{len(hits)} entries, newest first. The list gives no version numbers, so it cannot show whether the version on the form is affected.\n\n" +
                 "\n\n".join(f"flaw:{h['cveID']}\n{sources.flaw_text(h)}" for h in hits[:4]))
 
     # ---- writing it down ----
@@ -189,6 +193,14 @@ class ToolBox:
                     raise Refused(f"Every reason and condition needs saved evidence. Problem with: {p.get('text', '')[:80]!r} {bad or ''}")
                 out.append({"text": p["text"], "evidence": [byn[n] for n in nums]})
             return out
-        self.ruling = {"answer": answer, "summary": summary, "reasons": linked(reasons), "conditions": linked(conditions),
+        ruling = {"answer": answer, "summary": summary, "reasons": linked(reasons), "conditions": linked(conditions),
                        "conflicts": conflicts or [], "missing": missing or [], "would_change_it": would_change_it}
+        if self.draft is None:
+            self.draft = ruling
+            pairs = "\n".join(f"- You say: {p['text']}\n" + "\n".join(f"  Quote {e['n']} ({e['source']}): {e['quote']}" for e in p["evidence"])
+                              for p in ruling["reasons"] + ruling["conditions"])
+            return ("Not sent yet. Check your draft against its quotes. A reader who sees only the quote must be able to confirm the sentence. "
+                    "Where a quote does not show it, cite the right quote, save a better one, soften the sentence or drop it. "
+                    "Check that the answer still follows, then call submit_ruling again with the final version.\n" + pairs)
+        self.ruling = ruling
         return "Sent to the human reviewer."
