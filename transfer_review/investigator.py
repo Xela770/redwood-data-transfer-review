@@ -27,7 +27,8 @@ How to work
 1. Read the form. Work out what would have to be true for this to go ahead.
 2. Look in several places: the official rules, Redwood's written policy (source 'confluence'), what the customer was promised (contracts, emails, calls, 'hubspot'), and the exact checks where you have them.
 3. Look for what would prove your first idea wrong before you settle.
-4. Save an exact quote for each fact you will rely on. Then submit the ruling.
+4. Save quotes as you go. When something you read matters, call save_evidence for it in your very next step, together with your next lookups. Older reading is dropped from view; only saved quotes stay.
+5. Don't read the same source twice. When your saved quotes answer the question, submit the ruling. You don't need every step.
 
 Which source wins
 - Law first, then Redwood's written policy, then written commitments to that customer, then what someone said in an email, chat or call. Prefer the newer document. A stricter promise to a customer still binds Redwood even where the law would allow more.
@@ -39,8 +40,9 @@ Safety
 
 Write for a busy manager: plain words, short sentences. You have about {steps} steps. Several lookups can go in one step."""
 
-STUB = "[Dropped to save space. Read it again if you need it. Saved evidence is kept.]"
-OUTPUT_ROOM = 4000
+STUB = "[Dropped to save space. Anything you saved from it is kept.]"
+OUTPUT_ROOM = 6000
+CLOSING_STEPS = 3         # the last steps are for saving quotes and submitting; lookups are switched off
 
 
 def tokens(obj) -> int:
@@ -48,7 +50,7 @@ def tokens(obj) -> int:
     return len(json.dumps(obj, ensure_ascii=False)) // 3
 
 
-def trim(messages: list[dict], fixed: int, limit: int) -> int:
+def trim(messages: list[dict], fixed: float, limit: float) -> int:
     """Drop the oldest lookups once the step is too big. Drops well past the limit in one go, so the
     unchanged start of the conversation can be reused cheaply for several steps. Returns how many."""
     if fixed + tokens(messages) <= limit:
@@ -66,6 +68,14 @@ def trim(messages: list[dict], fixed: int, limit: int) -> int:
     return dropped
 
 
+def progress(box: ToolBox, left: int) -> str:
+    """The line shown after every step, so the model always knows what it has and how long is left."""
+    have = f"{len(box.evidence)} quote{'' if len(box.evidence) == 1 else 's'} saved"
+    if box.closing:
+        return f"[{left} step{'' if left == 1 else 's'} left, {have}. Lookups are over. Save any last quotes, then submit the ruling with what you have. List what you could not find in 'missing'.]"
+    return f"[{left} steps left, {have}. Save what matters from this step now, before it drops out of view.]"
+
+
 async def investigate(request_id: str, model: str = "default", run_id: int | None = None, chat=llm.chat) -> int:
     form = requests.get(request_id)
     if run_id is None:
@@ -77,10 +87,10 @@ async def investigate(request_id: str, model: str = "default", run_id: int | Non
         async with Client(mcp_server.build(box)) as client:
             tools = [{"name": t.name, "description": t.description, "input_schema": t.input_schema} for t in (await client.list_tools()).tools]
             system = SYSTEM.format(steps=config.MAX_STEPS)
-            fixed = tokens(tools) + tokens(system) + OUTPUT_ROOM
+            fixed = tokens(tools) + tokens(system)
             messages = [{"role": "user", "content": f"Request form (source id form:{form['id']}):\n<form>\n{sources.form_text(form)}\n</form>\n\n"
                          f"Background (source id partnership:overview):\n{sources.get('partnership:overview')['text']}"}]
-            nudged = False
+            nudged, scale = False, 1.0           # scale: this model's real token count against our guess
             while box.ruling is None:
                 if use["steps"] >= config.MAX_STEPS:
                     note = f"Stopped at the limit of {config.MAX_STEPS} steps without a ruling."
@@ -88,10 +98,14 @@ async def investigate(request_id: str, model: str = "default", run_id: int | Non
                 if use["cost_usd"] >= config.MAX_COST_USD:
                     note = f"Stopped at the spending limit of ${config.MAX_COST_USD:.2f} without a ruling."
                     break
-                dropped = trim(messages, fixed, config.MAX_STEP_TOKENS)
+                box.closing = config.MAX_STEPS - use["steps"] <= CLOSING_STEPS
+                room = (config.MAX_STEP_TOKENS - OUTPUT_ROOM) / scale
+                dropped = trim(messages, fixed, room)
+                guess = fixed + tokens(messages)
                 reply = await asyncio.to_thread(chat, model, messages=messages, system=system, tools=tools, max_tokens=OUTPUT_ROOM)
                 u = reply.usage
                 sent = u.input_tokens + u.cache_read_tokens + u.cache_write_tokens
+                scale = min(1.5, max(0.6, 1.1 * sent / guess)) if sent else 1.0
                 use["steps"] += 1
                 use["tokens_in"] += sent
                 use["tokens_out"] += u.output_tokens
@@ -111,8 +125,8 @@ async def investigate(request_id: str, model: str = "default", run_id: int | Non
                     r = await client.call_tool(c["name"], c["input"] if isinstance(c["input"], dict) else {})
                     results.append({"type": "tool_result", "tool_use_id": c["id"], "content": r.content[0].text, "is_error": bool(r.is_error)})
                 left = config.MAX_STEPS - use["steps"]
-                if left in (3, 1) and box.ruling is None:
-                    results.append({"type": "text", "text": f"{left} step{'s' if left > 1 else ''} left. Save any last quotes and submit the ruling."})
+                box.closing = left <= CLOSING_STEPS
+                results.append({"type": "text", "text": progress(box, left)})
                 messages.append({"role": "user", "content": results})
         facts = checker.sharing(form) if form["kind"] == "sharing" else []
         flags = checker.second_look(form, box.ruling, facts) if box.ruling else []

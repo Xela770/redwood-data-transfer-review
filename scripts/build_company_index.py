@@ -16,7 +16,7 @@ def load(path):
     rel = Path(path).relative_to(config.COMPANY_ROOT).as_posix()[:-5]
     try:
         title, text = as_text(Path(path).read_text(encoding="utf-8"))
-    except (ValueError, UnicodeDecodeError) as e:
+    except (OSError, ValueError) as e:
         return rel, None, str(e)
     return rel, title, text
 

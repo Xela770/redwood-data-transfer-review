@@ -115,7 +115,7 @@ def second_look(form: dict, ruling: dict, facts: list[dict]) -> list[str]:
         flags.append("The answer is an unconditional yes, but a hard limit restricts this request.")
     if ans == "no" and facts and all(f["effect"] == "clear" for f in facts) and not any(s.startswith("company:") for s in used):
         flags.append("The answer is no, but no hard limit was hit and no Redwood document is cited.")
-    if form["kind"] == "sharing" and not any(s.startswith("rule:") for s in used):
+    if form["kind"] == "sharing" and ans != "no" and not any(s.startswith("rule:") for s in used):
         flags.append("No official rule is cited.")
     if form["kind"] == "capacity":
         sums = [capacity(form, float(s.split("@")[1])) for s in used if s.startswith("calc:capacity@")]
@@ -123,6 +123,6 @@ def second_look(form: dict, ruling: dict, facts: list[dict]) -> list[str]:
             flags.append("The capacity arithmetic is not cited.")
         elif ans == "yes" and not all(c["fits"] for c in sums):
             flags.append("The answer is yes, but the arithmetic says the job misses its deadline.")
-    if ruling.get("missing"):
-        flags.append("The investigator says information is missing.")
+    if ruling.get("missing") and ans != "no":
+        flags.append("The answer lets this go ahead, but the investigator says information is missing.")
     return flags

@@ -32,11 +32,12 @@ def play(*turns):
     sizes, left = [], list(turns)
 
     def chat(model, *, messages, system, tools, max_tokens):
-        sizes.append(investigator.tokens([messages, system, tools]) + max_tokens)
+        sent = len(json.dumps([messages, system, tools], ensure_ascii=False)) // 4       # roughly what a real model counts
+        sizes.append(sent + max_tokens)
         turn = left.pop(0) if left else "nothing more to say"
         content = [{"type": "text", "text": turn}] if isinstance(turn, str) else [
             {"type": "tool_use", "id": f"t{len(sizes)}_{i}", "name": n, "input": a} for i, (n, a) in enumerate(turn)]
-        return llm.Reply(content, "end_turn", llm.Usage(model, 1000, 100, cost_usd=0.01), 5)
+        return llm.Reply(content, "end_turn", llm.Usage(model, sent, 100, cost_usd=0.01), 5)
     chat.sizes = sizes
     return chat
 
@@ -176,6 +177,7 @@ def test_stopping_early_and_step_limit_go_to_a_person(monkeypatch):
     monkeypatch.setattr(config, "MAX_STEPS", 4)
     run, _ = go("P1", *[[("search_rules", {"query": "health"})]] * 9)
     assert run["status"] == "escalated" and run["steps"] == 4
+    monkeypatch.setattr(config, "MAX_STEPS", 9)
     monkeypatch.setattr(config, "MAX_COST_USD", 0.02)
     run, _ = go("P1", *[[("search_rules", {"query": "health"})]] * 9)
     assert "spending" in run["note"]
@@ -192,8 +194,27 @@ def test_steps_stay_under_the_size_limit_and_keep_evidence():
     big = [("read_rule", {"rule_id": f"gdpr-article{n}"}) for n in (4, 6, 9, 28, 40, 46, 47, 49)]
     save = [("save_evidence", {"source": "form:P1", "quote": "Aurora keeps the key.", "point": "p"})]
     run, chat = go("P1", save, *[big[:4], big[4:]] * 5)
-    assert max(chat.sizes) <= config.MAX_STEP_TOKENS + 200 and len(chat.sizes) == 13
+    assert max(chat.sizes) <= config.MAX_STEP_TOKENS and len(chat.sizes) == 13
     assert any(ev["data"].get("dropped") for ev in store.events(run["id"]))
+
+
+def test_the_last_steps_are_for_writing_up_not_looking_up(monkeypatch):
+    monkeypatch.setattr(config, "MAX_STEPS", 5)
+    look, save = [("search_rules", {"query": "health"})], ("save_evidence", {"source": "form:P1", "quote": "Aurora keeps the key.", "point": "p"})
+    end = ("submit_ruling", {"answer": "no", "summary": "s", "reasons": [{"text": "r", "evidence": [1]}], "would_change_it": "w"})
+    run, _ = go("P1", look, look, look, [save], [end])
+    calls = [ev["data"] for ev in store.events(run["id"]) if ev["kind"] == "tool"]
+    assert [c["refused"] for c in calls] == [False, False, True, False, False] and run["ruling"]["answer"] == "no"
+
+
+def test_search_finds_real_company_documents():
+    assert HQ in [h["id"] for h in documents.search("EuroGuard Health Systems", "hubspot")]
+
+
+def test_missing_facts_send_a_yes_but_not_a_no_for_a_closer_look():
+    form, base = requests.get("P2"), {"reasons": [{"text": "r", "evidence": [{"source": "company:" + HQ}]}], "conditions": [], "missing": ["signed addendum"]}
+    assert checker.second_look(form, {**base, "answer": "no"}, []) == []
+    assert any("missing" in f for f in checker.second_look(form, {**base, "answer": "only_if"}, []))
 
 
 # ---- the record ----

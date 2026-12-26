@@ -168,7 +168,7 @@ def _models() -> list[str]:
 
 
 def _start(form: dict, again: bool) -> str:
-    chosen = os.environ.get("RTR_LLM_DEFAULT", "")
+    chosen = os.environ.get("RTR_MODEL_DEFAULT", "")
     names = ([chosen] if chosen else []) + [m for m in _models() if m != chosen]
     options = "".join(f'<option value="{e(m)}">{e(m)}</option>' for m in names)
     return f"""<form class="start" method="post" action="/requests/{e(form["id"])}/run"><label class="inline">Model <select name="model">{options}</select></label>

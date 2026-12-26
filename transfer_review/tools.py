@@ -71,6 +71,7 @@ class ToolBox:
         self.form, self.log = form, log or (lambda kind, data: None)
         self.evidence: list[dict] = []
         self.ruling: dict | None = None
+        self.closing = False            # near the step limit: only saving quotes and submitting still work
         self.seen: set[str] = {f"form:{form['id']}", "partnership:overview"}
 
     def specs(self) -> list[dict]:
@@ -84,6 +85,8 @@ class ToolBox:
                 raise Refused(f"'{name}' is not available for this request.")
             if self.ruling:
                 raise Refused("The ruling is already submitted.")
+            if self.closing and name not in ("save_evidence", "submit_ruling"):
+                raise Refused("Lookups are over for this request. Save any last quotes, then submit the ruling.")
             schema = SPECS[name]["schema"]
             unknown = set(args) - set(schema["properties"])
             missing = [r for r in schema["required"] if args.get(r) in (None, "")]
