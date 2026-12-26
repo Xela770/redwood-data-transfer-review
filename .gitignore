@@ -4,3 +4,4 @@ settings.env
 data/*.sqlite*
 data/company.building
 data/trace.csv
+keys.map
