@@ -1,0 +1,20 @@
+{
+  "id": "P6",
+  "kind": "security",
+  "title": "Connect a partner's dashboard server to the study data",
+  "submitted_by": "Partnership desk",
+  "summary": "Praxis Clinical Research wants its own Grafana server to read study results directly from Redwood.",
+  "software": [
+    {
+      "product": "Grafana",
+      "version": "11.6.0",
+      "run_by": "Praxis Clinical Research",
+      "reachable_from_internet": true
+    }
+  ],
+  "action": "Open a read-only connection from the partner's server to the study results store",
+  "safeguards": [
+    "Read-only account",
+    "Single sign-on"
+  ]
+}

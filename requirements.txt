@@ -1,0 +1,8 @@
+fastapi
+uvicorn
+python-multipart
+mcp>=2.3,<3
+anthropic
+openai
+pytest
+httpx

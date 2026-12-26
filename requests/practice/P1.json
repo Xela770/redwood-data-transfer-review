@@ -1,0 +1,34 @@
+{
+  "id": "P1",
+  "kind": "sharing",
+  "title": "Send US side-effect records to a research group in the EU",
+  "submitted_by": "Partnership desk",
+  "summary": "Aurora Health Systems will send patient records about reactions to blood thinners to Praxis Clinical Research, which will look for patterns.",
+  "data": {
+    "description": "Adverse reaction records with age band, drug, dose, reaction and outcome",
+    "subjects_from": [
+      "US"
+    ],
+    "category": "personal_health",
+    "people": 42000,
+    "identifiability": "pseudonymized"
+  },
+  "sender": {
+    "name": "Aurora Health Systems",
+    "country": "US",
+    "type": "hospital network"
+  },
+  "recipient": {
+    "name": "Praxis Clinical Research",
+    "country": "IE",
+    "type": "research organization"
+  },
+  "deal": {
+    "paid": false,
+    "detail": "Joint study. No money or other benefit changes hands."
+  },
+  "safeguards": [
+    "Names and record numbers replaced with codes. Aurora keeps the key.",
+    "Signed research agreement on file"
+  ]
+}

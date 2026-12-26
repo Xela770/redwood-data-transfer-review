@@ -1,0 +1,6 @@
+__pycache__/
+.pytest_cache/
+settings.env
+data/*.sqlite*
+data/company.building
+data/trace.csv

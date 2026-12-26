@@ -1,0 +1,33 @@
+{
+  "id": "P3",
+  "kind": "sharing",
+  "title": "Share public side-effect counts with a partner in China",
+  "submitted_by": "Partnership desk",
+  "summary": "Redwood will send the Shanghai partner a table of reaction counts by drug, built only from the US government's public openFDA reports.",
+  "data": {
+    "description": "Counts of reports by drug and reaction, from public openFDA data",
+    "subjects_from": [
+      "US"
+    ],
+    "category": "personal_health",
+    "people": 0,
+    "identifiability": "aggregate"
+  },
+  "sender": {
+    "name": "Redwood Inference",
+    "country": "US",
+    "type": "processor"
+  },
+  "recipient": {
+    "name": "Shanghai Drug Safety Research Center",
+    "country": "CN",
+    "type": "research organization"
+  },
+  "deal": {
+    "paid": false,
+    "detail": "No payment"
+  },
+  "safeguards": [
+    "No rows about individual people"
+  ]
+}

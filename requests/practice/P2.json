@@ -1,0 +1,39 @@
+{
+  "id": "P2",
+  "kind": "sharing",
+  "title": "Process European clinical notes in a US region",
+  "submitted_by": "Partnership desk",
+  "summary": "EuroGuard Health Systems' clinical notes will be read by a model in Redwood's US region, because the EU region is full this month.",
+  "data": {
+    "description": "Clinical notes that mention a suspected drug reaction",
+    "subjects_from": [
+      "EU"
+    ],
+    "category": "personal_health",
+    "people": 6500,
+    "identifiability": "pseudonymized"
+  },
+  "sender": {
+    "name": "EuroGuard Health Systems",
+    "country": "DE",
+    "type": "hospital network"
+  },
+  "recipient": {
+    "name": "Redwood Inference",
+    "country": "US",
+    "type": "processor"
+  },
+  "processing": {
+    "countries": [
+      "US"
+    ]
+  },
+  "deal": {
+    "paid": true,
+    "detail": "Normal customer usage"
+  },
+  "safeguards": [
+    "Encrypted in transit and at rest",
+    "Deleted after 7 days"
+  ]
+}

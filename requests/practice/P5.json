@@ -1,0 +1,15 @@
+{
+  "id": "P5",
+  "kind": "capacity",
+  "title": "Run a large overnight batch for a side-effect study",
+  "submitted_by": "Partnership desk",
+  "summary": "Read 1.1 million archived reports in one batch on the shared Standard pool before a Friday morning meeting.",
+  "capacity": {
+    "pool": "Shared pool, Standard service class",
+    "pool_tokens_per_hour": 900000000,
+    "committed_share_at_peak": 0.62,
+    "job_tokens": 2600000000,
+    "start_utc": "2026-11-05T20:00:00Z",
+    "deadline_hours": 14
+  }
+}

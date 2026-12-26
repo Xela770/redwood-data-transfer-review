@@ -1,0 +1,115 @@
+{
+ "us_bulk": {
+  "source": "rule:28cfr202.205",
+  "thresholds": {
+   "personal_health": {
+    "people": 10000,
+    "quote": "Personal health data collected about or maintained on more than 10,000 U.S. persons"
+   },
+   "personal_financial": {
+    "people": 10000,
+    "quote": "Personal financial data collected about or maintained on more than 10,000 U.S. persons"
+   },
+   "human_omic": {
+    "people": 1000,
+    "quote": "data collected about or maintained on more than 1,000 U.S. persons, or, in the case of human genomic data, more than 100 U.S. persons"
+   },
+   "human_genomic": {
+    "people": 100,
+    "quote": "in the case of human genomic data, more than 100 U.S. persons"
+   },
+   "biometric": {
+    "people": 1000,
+    "quote": "Biometric identifiers collected about or maintained on more than 1,000 U.S. persons"
+   },
+   "covered_identifiers": {
+    "people": 100000,
+    "quote": "Covered personal identifiers collected about or maintained on more than 100,000 U.S. persons"
+   }
+  },
+  "countries": [
+   "CN",
+   "HK",
+   "MO",
+   "CU",
+   "IR",
+   "KP",
+   "RU",
+   "VE"
+  ],
+  "countries_source": "rule:28cfr202.601",
+  "countries_quote": "(1) China;\n(2) Cuba;\n(3) Iran;\n(4) North Korea;\n(5) Russia; and\n(6) Venezuela.",
+  "onward_source": "rule:28cfr202.302",
+  "onward_quote": "Contractually requires that the foreign person refrain from engaging in a subsequent covered data transaction involving data brokerage of the same data with a country of concern or covered person"
+ },
+ "eu_approved": {
+  "source": "rule:gdpr-article45",
+  "quote": "Such a transfer shall not require any specific authorisation.",
+  "eea": [
+   "AT",
+   "BE",
+   "BG",
+   "HR",
+   "CY",
+   "CZ",
+   "DK",
+   "EE",
+   "FI",
+   "FR",
+   "DE",
+   "GR",
+   "HU",
+   "IE",
+   "IT",
+   "LV",
+   "LT",
+   "LU",
+   "MT",
+   "NL",
+   "PL",
+   "PT",
+   "RO",
+   "SK",
+   "SI",
+   "ES",
+   "SE",
+   "IS",
+   "LI",
+   "NO"
+  ],
+  "approved": {
+   "US": {
+    "scope": "organisations on the Data Privacy Framework List",
+    "source": "rule:dpf-article1",
+    "quote": "organisations in the United States that are included in the 'Data Privacy Framework List'"
+   },
+   "JP": {
+    "scope": "businesses under Japan's privacy law. Some recipients, such as universities doing academic studies, are left out",
+    "source": "rule:japan-article1",
+    "quote": "This decision does not cover personal data transferred to recipients falling within one of the following categories"
+   },
+   "KR": {
+    "scope": "recipients under South Korea's privacy law, with some left out",
+    "source": "rule:korea-article1",
+    "quote": "the Republic of Korea ensures an adequate level of protection for personal data"
+   }
+  },
+  "other_approved": [
+   "AD",
+   "AR",
+   "BR",
+   "CA",
+   "CH",
+   "FO",
+   "GB",
+   "GG",
+   "IL",
+   "IM",
+   "JE",
+   "NZ",
+   "UY"
+  ],
+  "fallback_source": "rule:gdpr-article46",
+  "fallback_quote": "a controller or processor may transfer personal data to a third country or an international organisation only if the controller or processor has provided appropriate safeguards"
+ }
+}
