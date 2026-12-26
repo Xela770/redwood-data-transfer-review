@@ -211,6 +211,11 @@ def test_search_finds_real_company_documents():
     assert HQ in [h["id"] for h in documents.search("EuroGuard Health Systems", "hubspot")]
 
 
+def test_one_search_never_floods_the_step():
+    for q in ("capacity reservation pool policy", "shared pool Standard capacity reserve", "data sharing request review ruling"):
+        assert len(ToolBox(requests.get("P5")).call("search_company", {"query": q})[0]) < 4500
+
+
 def test_missing_facts_send_a_yes_but_not_a_no_for_a_closer_look():
     form, base = requests.get("P2"), {"reasons": [{"text": "r", "evidence": [{"source": "company:" + HQ}]}], "conditions": [], "missing": ["signed addendum"]}
     assert checker.second_look(form, {**base, "answer": "no"}, []) == []

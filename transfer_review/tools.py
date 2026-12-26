@@ -106,8 +106,8 @@ class ToolBox:
     def _search_company(self, query: str, source: str | None = None) -> str:
         if source and source not in SOURCES:
             raise Refused(f"source must be one of {', '.join(SOURCES)}")
-        hits = documents.search(query, source, 7)
-        return "\n\n".join(f"company:{h['id']}\n{h['title']}\n...{h['passage']}..." for h in hits) or "Nothing found. Try fewer or different words."
+        hits = documents.search(query, source, 6)
+        return "\n\n".join(f"company:{h['id']}\n{h['title'][:120]}\n...{h['passage']}..." for h in hits) or "Nothing found. Try fewer or different words."
 
     def _read(self, source_id: str, about: str | None, part: int | None) -> str:
         s = sources.get(source_id, self.form)

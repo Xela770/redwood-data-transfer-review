@@ -78,7 +78,7 @@ def search(query: str, source: str | None = None, limit: int = 8) -> list[dict]:
         db.close()
     hits = list(found.values())[:limit]
     for h in hits:
-        h["passage"] = passages(read(h["id"])[1], terms, 1, 420)[0]
+        h["passage"] = passages(read(h["id"])[1], terms, 1, 360)[0]
     return hits
 
 
