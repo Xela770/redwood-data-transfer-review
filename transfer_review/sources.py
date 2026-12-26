@@ -83,7 +83,7 @@ def normal(s: str) -> str:
 def has_quote(text: str, quote: str) -> bool:
     """True only if the quote appears word for word (ignoring spacing, quote marks and capitals)."""
     q = normal(quote)
-    return len(q) >= 12 and q in normal(text)
+    return len(q) >= 8 and q in normal(text)
 
 
 _ANY = {"'": "['\u2018\u2019]", '"': '["\u201c\u201d]', "-": "[-\u2010\u2011\u2013\u2014]"}

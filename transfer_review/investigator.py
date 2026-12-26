@@ -28,7 +28,7 @@ How to work
 2. Look in several places: the official rules, Redwood's written policy (source 'confluence'), what the customer was promised (contracts, emails, calls, 'hubspot'), and the exact checks where you have them.
 3. Look for what would prove your first idea wrong before you settle.
 4. Save quotes as you go. When something you read matters, call save_evidence for it in your very next step, together with your next lookups. Older reading is dropped from view; only saved quotes stay.
-5. Don't read the same source twice. When your saved quotes answer the question, submit the ruling. You don't need every step.
+5. Don't read the same source twice. If three differently worded searches don't find something, treat it as not found, list it in 'missing' and move on. When your saved quotes answer the question, submit the ruling. You don't need every step.
 
 Which source wins
 - Law first, then Redwood's written policy, then written commitments to that customer, then what someone said in an email, chat or call. Prefer the newer document. A stricter promise to a customer still binds Redwood even where the law would allow more.

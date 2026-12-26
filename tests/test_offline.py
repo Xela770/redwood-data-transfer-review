@@ -236,6 +236,10 @@ def test_a_reply_cut_off_for_length_does_not_end_the_run():
     assert run["steps"] == 3 and "cut off for length" not in run["note"]
 
 
+def test_a_short_answer_on_the_form_can_be_quoted():
+    assert not ToolBox(requests.get("P3")).call("save_evidence", {"source": "form:P3", "quote": "No payment", "point": "p"})[1]
+
+
 def test_a_no_against_the_capacity_arithmetic_is_flagged():
     form = requests.get("P5")
     r = {"answer": "no", "reasons": [{"text": "r", "evidence": [{"source": "calc:capacity@10"}]}]}
