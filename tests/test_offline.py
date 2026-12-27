@@ -57,8 +57,7 @@ GOOD_P2 = [
     [("save_evidence", {"source": "company:" + HQ, "quote": "EU-only data residency (data and logs must stay in EU", "point": "Customer condition"}),
      ("save_evidence", {"source": "rule:dpf-article1", "quote": "organisations in the United States that are included in the 'Data Privacy Framework List'", "point": "Law"})],
     [("submit_ruling", {"answer": "no", "summary": "The customer requires its data to stay in the EU.",
-                        "reasons": [{"text": "EuroGuard requires EU-only storage.", "evidence": [1]}, {"text": "The law allows it only for listed companies.", "evidence": [2]}],
-                        "would_change_it": "A written change from the customer."})]]
+                        "reasons": [{"text": "EuroGuard requires EU-only storage.", "evidence": [1]}, {"text": "The law allows it only for listed companies.", "evidence": [2]}]})]]
 
 
 # ---- the tools stay locked ----
@@ -97,7 +96,7 @@ def test_made_up_quote_and_unread_source_are_refused():
 def test_bad_rulings_are_refused(change):
     box = ToolBox(requests.get("P2"))
     box.call("save_evidence", {"source": "form:P2", "quote": "Deleted after 7 days", "point": "p"})
-    good = {"answer": "no", "summary": "s", "reasons": [{"text": "r", "evidence": [1]}], "would_change_it": "w"}
+    good = {"answer": "no", "summary": "s", "reasons": [{"text": "r", "evidence": [1]}]}
     assert box.call("submit_ruling", {**good, **change})[1] and box.ruling is None
     assert not box.call("submit_ruling", good)[1] and box.ruling is None
     assert not box.call("submit_ruling", good)[1] and box.ruling["answer"] == "no"
@@ -172,7 +171,7 @@ def test_full_run_keeps_quotes_and_waits_for_a_person():
 
 def test_yes_against_a_hard_limit_is_flagged():
     run, _ = go("P4", [("check_limits", {}), ("save_evidence", {"source": "rule:28cfr202.601", "quote": "(1) China;\n(2) Cuba;", "point": "p"})],
-                [("submit_ruling", {"answer": "yes", "summary": "s", "reasons": [{"text": "r", "evidence": [1]}], "would_change_it": "w"})])
+                [("submit_ruling", {"answer": "yes", "summary": "s", "reasons": [{"text": "r", "evidence": [1]}]})])
     assert run["status"] == "escalated" and "hard limit" in run["flags"][0]
 
 
@@ -206,7 +205,7 @@ def test_steps_stay_under_the_size_limit_and_keep_evidence():
 def test_the_last_steps_are_for_writing_up_not_looking_up(monkeypatch):
     monkeypatch.setattr(config, "MAX_STEPS", 7)
     look, save = [("search_rules", {"query": "health"})], ("save_evidence", {"source": "form:P1", "quote": "Aurora keeps the key.", "point": "p"})
-    end = ("submit_ruling", {"answer": "no", "summary": "s", "reasons": [{"text": "r", "evidence": [1]}], "would_change_it": "w"})
+    end = ("submit_ruling", {"answer": "no", "summary": "s", "reasons": [{"text": "r", "evidence": [1]}]})
     run, _ = go("P1", look, look, look, [save], [end])
     calls = [ev["data"] for ev in store.events(run["id"]) if ev["kind"] == "tool"]
     assert [c["refused"] for c in calls] == [False] * 5 + [True, False, False, False] and run["ruling"]["answer"] == "no"
@@ -214,7 +213,7 @@ def test_the_last_steps_are_for_writing_up_not_looking_up(monkeypatch):
 
 def test_a_draft_is_returned_once_beside_its_quotes_and_kept_if_time_runs_out(monkeypatch):
     save = ("save_evidence", {"source": "form:P1", "quote": "Aurora keeps the key.", "point": "p"})
-    end = ("submit_ruling", {"answer": "no", "summary": "s", "reasons": [{"text": "Nobody holds a key", "evidence": [1]}], "would_change_it": "w"})
+    end = ("submit_ruling", {"answer": "no", "summary": "s", "reasons": [{"text": "Nobody holds a key", "evidence": [1]}]})
     box = ToolBox(requests.get("P1"))
     box.call(*save)
     text, _ = box.call(*end)
@@ -240,7 +239,7 @@ def test_a_reply_cut_off_for_length_does_not_end_the_run():
 def test_a_refused_draft_is_kept_without_its_unsupported_reasons_if_time_runs_out(monkeypatch):
     monkeypatch.setattr(config, "MAX_STEPS", 2)
     save = ("save_evidence", {"source": "form:P1", "quote": "Aurora keeps the key.", "point": "p"})
-    end = ("submit_ruling", {"answer": "no", "summary": "s", "reasons": [{"text": "a", "evidence": [1]}, {"text": "b", "evidence": []}], "would_change_it": "w"})
+    end = ("submit_ruling", {"answer": "no", "summary": "s", "reasons": [{"text": "a", "evidence": [1]}, {"text": "b", "evidence": []}]})
     run = store.run(asyncio.run(investigator.investigate("P1", "x", chat=play([save], [end]))))
     assert [r["text"] for r in run["ruling"]["reasons"]] == ["a"] and run["status"] == "escalated" and "removed" in run["flags"][-1]
 
@@ -341,7 +340,7 @@ def test_a_run_over_the_network_in_openai_format(monkeypatch):
     from http.server import BaseHTTPRequestHandler, HTTPServer
     calls = [("check_limits", "{}"), ("save_evidence", '{"source": "form:P1", "quote": "Aurora kee'),       # the second is cut off
              ("save_evidence", json.dumps({"source": "form:P1", "quote": "Aurora keeps the key.", "point": "p"})),
-             *[("submit_ruling", json.dumps({"answer": "yes", "summary": "s", "reasons": [{"text": "r", "evidence": [1]}], "would_change_it": "w"}))] * 2]
+             *[("submit_ruling", json.dumps({"answer": "yes", "summary": "s", "reasons": [{"text": "r", "evidence": [1]}]}))] * 2]
     seen = []
 
     class Provider(BaseHTTPRequestHandler):

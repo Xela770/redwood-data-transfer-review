@@ -63,9 +63,8 @@ SPECS: dict[str, dict] = {
                                       "reasons": {"type": "array", "items": _POINT, "description": "Every fact the ruling relies on, each with evidence."},
                                       "conditions": {"type": "array", "items": _POINT, "description": "For only_if: exactly what must be true first, each with evidence."},
                                       "conflicts": {**_STRINGS, "description": "Sources that disagree, and which one you followed and why."},
-                                      "missing": {**_STRINGS, "description": "Facts you needed and could not find."},
-                                      "would_change_it": _s("The one fact that would flip this answer.")},
-                                     ["answer", "summary", "reasons", "would_change_it"])},
+                                      "missing": {**_STRINGS, "description": "Facts you needed and could not find."}},
+                                     ["answer", "summary", "reasons"])},
 }
 
 
@@ -172,7 +171,7 @@ class ToolBox:
         self.evidence.append({"n": n, "source": source, "quote": quote.strip(), "point": point.strip()})
         return f"Saved as evidence {n}."
 
-    def _submit_ruling(self, answer: str, summary: str, reasons: list, would_change_it: str,
+    def _submit_ruling(self, answer: str, summary: str, reasons: list,
                        conditions: list | None = None, conflicts: list | None = None, missing: list | None = None) -> str:
         if answer not in ("yes", "no", "only_if"):
             raise Refused("answer must be yes, no or only_if")
@@ -188,7 +187,7 @@ class ToolBox:
         def supported(points):
             good = [p for p in points if isinstance(p, dict) and p.get("evidence") and all(n in byn for n in p["evidence"])]
             return [{"text": p["text"], "evidence": [byn[n] for n in p["evidence"]]} for p in good]
-        rest = {"answer": answer, "summary": summary, "conflicts": conflicts or [], "missing": missing or [], "would_change_it": would_change_it}
+        rest = {"answer": answer, "summary": summary, "conflicts": conflicts or [], "missing": missing or []}
         if supported(reasons) and len(supported(conditions)) == len(conditions):       # a dropped condition would change the answer
             self.salvage = {**rest, "reasons": supported(reasons), "conditions": supported(conditions)}
 

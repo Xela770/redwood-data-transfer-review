@@ -127,8 +127,7 @@ def _ruling(run: dict, form: dict) -> str:
                     for n, ev in sorted(cited.items()))
     return f"""{warn}<div class="split"><section class="ruling"><p class="eyebrow">Drafted answer</p><div class="big">{answer_mark(r["answer"])}</div>
 <p class="lead">{e(r["summary"])}</p>{"<h3>Conditions</h3>" + _points(r["conditions"], src) if r["conditions"] else ""}
-<h3>Why</h3>{_points(r["reasons"], src)}{_plain("Where sources disagree", r["conflicts"])}{_plain("Not found", r["missing"])}
-<h3>What would change this answer</h3><p>{e(r["would_change_it"])}</p></section>
+<h3>Why</h3>{_points(r["reasons"], src)}{_plain("Where sources disagree", r["conflicts"])}{_plain("Not found", r["missing"])}</section>
 <aside><h2>Sources</h2><ol class="sources">{cards}</ol></aside></div>"""
 
 
