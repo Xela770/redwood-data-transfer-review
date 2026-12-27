@@ -13,7 +13,7 @@ import time
 
 from mcp import Client
 
-from . import checker, config, llm, mcp_server, requests, sources, store
+from . import checker, config, documents, llm, mcp_server, requests, sources, store
 from .tools import ToolBox
 
 SYSTEM = """You investigate requests for Redwood Inference, a company that runs AI models for other organizations. Redwood sits between hospitals and research groups in the United States and Europe, and a partner in Asia, that study drug side effects together. The collaboration is approved. You rule on one specific request inside it, and a person reviews your draft.
@@ -33,7 +33,7 @@ How to work
 Which source wins
 - Law first, then Redwood's written policy, then written commitments to that customer, then what someone said in an email, chat or call. Prefer the newer document. A stricter promise to a customer still binds Redwood even where the law would allow more.
 - A Redwood document about another customer shows practice. It is not a rule for this request.
-- If sources disagree, say so in 'conflicts'. If something you need cannot be found, say so in 'missing'. Never guess.
+- If sources disagree, say so in 'conflicts'. If something you need cannot be found, say so in 'missing'. Never guess. That goes for 'would_change_it' too.
 - Call each source what it is. A customer's request, a draft or a sales note is not a signed contract.
 
 Safety
@@ -70,7 +70,13 @@ def trim(messages: list[dict], fixed: float, limit: float) -> int:
 
 
 def opening_checks(form: dict) -> list[tuple[str, dict]]:
-    """Exact checks that need nothing from the model. """
+    """Lookups every request needs: each named party's customer record, then the exact checks."""
+    names = [form.get(k, {}).get("name") for k in ("sender", "recipient")] + [form.get("customer")] + [s.get("run_by") for s in form.get("software", [])]
+    records = [documents.account(n) for n in dict.fromkeys(names) if n]
+    return [("read_company", {"doc_id": r, "about": "residency requirement security legal blockers notes"}) for r in records if r] + exact_checks(form)
+
+
+def exact_checks(form: dict) -> list[tuple[str, dict]]:
     if form["kind"] == "sharing":
         return [("check_limits", {})]
     if form["kind"] == "capacity":                       # shows where the answer flips; the model must still find the real figure
@@ -104,7 +110,7 @@ async def investigate(request_id: str, model: str = "default", run_id: int | Non
                          f"Background (source id partnership:overview):\n{sources.get('partnership:overview')['text']}"}]
             for name, args in opening_checks(form):                 # exact checks cost nothing, so they are never left to chance
                 r = await client.call_tool(name, args)
-                messages[0]["content"] += f"\n\nExact check already run ({name} {json.dumps(args)}):\n{r.content[0].text}"
+                messages[0]["content"] += f"\n\nAlready looked up for you ({name} {json.dumps(args)}):\n{r.content[0].text}"
             if checker.laws(form):
                 messages[0]["content"] += "\n\nLaws this kind of data touches. Read each one before you rule:\n" + "\n".join(
                     f"- {law['name']}: start with {law['start']}" for law in checker.laws(form))

@@ -6,4 +6,4 @@ A partner in Asia has joined for some studies. Partners there take part request 
 
 The collaboration is approved. That approval covers the partnership itself. It does not approve any single transfer of data, any use of Redwood's computing capacity, or any software connection. Each of those is a separate request, reviewed on its own.
 
-This page and the request forms were written for this project. The partners named on the forms as European or American customers come from Redwood's customer records. Partners in Asia were added for this project.
+This page and the request forms were written for this project. Some partners named on the forms are customers in Redwood's own records. The others, including every partner in Asia, were added for this project and have no Redwood record.

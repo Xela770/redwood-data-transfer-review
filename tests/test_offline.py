@@ -209,7 +209,7 @@ def test_the_last_steps_are_for_writing_up_not_looking_up(monkeypatch):
     end = ("submit_ruling", {"answer": "no", "summary": "s", "reasons": [{"text": "r", "evidence": [1]}], "would_change_it": "w"})
     run, _ = go("P1", look, look, look, [save], [end])
     calls = [ev["data"] for ev in store.events(run["id"]) if ev["kind"] == "tool"]
-    assert [c["refused"] for c in calls] == [False, False, False, True, False, False, False] and run["ruling"]["answer"] == "no"
+    assert [c["refused"] for c in calls] == [False] * 5 + [True, False, False, False] and run["ruling"]["answer"] == "no"
 
 
 def test_a_draft_is_returned_once_beside_its_quotes_and_kept_if_time_runs_out(monkeypatch):
@@ -249,6 +249,13 @@ def test_a_law_that_was_never_cited_is_flagged():
     r = {"answer": "yes", "reasons": [{"text": "r", "evidence": [{"source": "rule:28cfr202.214"}]}]}
     assert [f for f in checker.second_look(requests.get("P1"), r, []) if "HIPAA" in f]
     assert not checker.laws(requests.get("P3"))
+
+
+def test_each_partys_customer_record_is_opened_first():
+    opened = [a["doc_id"] for n, a in investigator.opening_checks(requests.get("P1")) if n == "read_company"]
+    assert opened == ["hubspot/company-aurora-health-systems", "hubspot/company-praxis-clinical-research"]
+    assert "hubspot/company-praxis-clinical-research" in str(investigator.opening_checks(requests.get("P6")))
+    assert documents.account("Shanghai Drug Safety Research Center") is None
 
 
 def test_a_short_answer_on_the_form_can_be_quoted():

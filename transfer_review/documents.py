@@ -82,6 +82,18 @@ def search(query: str, source: str | None = None, limit: int = 8) -> list[dict]:
     return hits
 
 
+def account(name: str) -> str | None:
+    """The customer record whose title is exactly this name, if Redwood has one."""
+    db = sqlite3.connect(config.COMPANY_INDEX.resolve().as_uri() + "?mode=ro", uri=True)
+    try:
+        match = " AND ".join(f'"{t}"' for t in _terms(name))
+        row = match and db.execute("SELECT d.doc_id FROM docs JOIN names d ON d.rowid = docs.rowid WHERE docs MATCH ? AND d.source = 'hubspot' "
+                                   "AND lower(d.title) = lower(?) LIMIT 1", ("title: (" + match + ")", name)).fetchone()
+    finally:
+        db.close()
+    return row[0] if row else None
+
+
 def passages(text: str, terms: list[str], count: int = 3, size: int = 1200) -> list[str]:
     """The stretches of a document that mention the most different search words."""
     if len(text) <= size:

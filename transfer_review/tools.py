@@ -29,7 +29,7 @@ def _obj(props: dict, required: list[str] | None = None) -> dict:
     return {"type": "object", "properties": props, "required": required if required is not None else list(props)}
 
 
-_POINT = _obj({"text": _s("One plain sentence."),
+_POINT = _obj({"text": _s("One plain sentence that makes one claim, no more than the quotes show. Put your reasoning in the summary."),
                "evidence": {"type": "array", "items": {"type": "integer"}, "description": "Evidence numbers from save_evidence."}})
 _STRINGS = {"type": "array", "items": {"type": "string"}}
 ALL = ("sharing", "capacity", "security")
