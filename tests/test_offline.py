@@ -1,5 +1,5 @@
 """Offline tests: no keys, no internet, no cost. A scripted stand-in plays the model.
-Run: python -m pytest -q     (needs the company index and the rules on this machine)"""
+Run: python -m pytest -q     (tests that need the document library are skipped, with the reason, if it is not here)"""
 import asyncio
 import json
 import os
@@ -20,6 +20,9 @@ from transfer_review import checker, config, documents, investigator, llm, mcp_s
 from transfer_review.tools import ToolBox
 
 HQ = "hubspot/company-euroguard-health-systems"
+needs_library = pytest.mark.skipif(
+    not (config.COMPANY_INDEX.is_file() and config.COMPANY_ROOT.is_dir()),
+    reason="needs Redwood's document library: clone EnterpriseRAG-Bench, set RTR_COMPANY_DOCS, then run scripts/build_company_index.py (see 'Run it' in the README)")
 
 
 @pytest.fixture(autouse=True)
@@ -82,6 +85,7 @@ def test_cannot_read_another_request():
     assert ToolBox(requests.get("P1")).call("save_evidence", {"source": "form:P4", "quote": "Yearly license fee", "point": "x"})[1]
 
 
+@needs_library
 def test_made_up_quote_and_unread_source_are_refused():
     box = ToolBox(requests.get("P2"))
     ok = {"source": "company:" + HQ, "quote": "EU-only data residency (data and logs must stay in EU", "point": "p"}
@@ -163,18 +167,21 @@ def test_software_match_is_by_whole_word():
 
 
 # ---- the investigation ----
+@needs_library
 def test_full_run_keeps_quotes_and_waits_for_a_person():
     run, _ = go("P2", *GOOD_P2)
     assert run["status"] == "ready" and run["ruling"]["answer"] == "no" and run["steps"] == 4
     assert run["cost_usd"] == pytest.approx(0.04) and store.latest_decision(run["id"]) is None
 
 
+@needs_library
 def test_yes_against_a_hard_limit_is_flagged():
     run, _ = go("P4", [("check_limits", {}), ("save_evidence", {"source": "rule:28cfr202.601", "quote": "(1) China;\n(2) Cuba;", "point": "p"})],
                 [("submit_ruling", {"answer": "yes", "summary": "s", "reasons": [{"text": "r", "evidence": [1]}]})])
     assert run["status"] == "escalated" and "hard limit" in run["flags"][0]
 
 
+@needs_library
 def test_stopping_early_and_step_limit_go_to_a_person(monkeypatch):
     run, _ = go("P1", "I think yes.", "Yes.")
     assert run["status"] == "escalated" and run["ruling"] is None
@@ -187,6 +194,7 @@ def test_stopping_early_and_step_limit_go_to_a_person(monkeypatch):
     assert "spending" in run["note"]
 
 
+@needs_library
 def test_a_crash_is_recorded_not_lost():
     def broken(*a, **k):
         raise llm.ProviderError("the provider is down")
@@ -194,6 +202,7 @@ def test_a_crash_is_recorded_not_lost():
     assert run["status"] == "failed" and "provider is down" in run["note"]
 
 
+@needs_library
 def test_steps_stay_under_the_size_limit_and_keep_evidence():
     big = [("read_rule", {"rule_id": f"gdpr-article{n}"}) for n in (4, 6, 9, 28, 40, 46, 47, 49)]
     save = [("save_evidence", {"source": "form:P1", "quote": "Aurora keeps the key.", "point": "p"})]
@@ -202,6 +211,7 @@ def test_steps_stay_under_the_size_limit_and_keep_evidence():
     assert any(ev["data"].get("dropped") for ev in store.events(run["id"]))
 
 
+@needs_library
 def test_the_last_steps_are_for_writing_up_not_looking_up(monkeypatch):
     monkeypatch.setattr(config, "MAX_STEPS", 7)
     look, save = [("search_rules", {"query": "health"})], ("save_evidence", {"source": "form:P1", "quote": "Aurora keeps the key.", "point": "p"})
@@ -211,6 +221,7 @@ def test_the_last_steps_are_for_writing_up_not_looking_up(monkeypatch):
     assert [c["refused"] for c in calls] == [False] * 5 + [True, False, False, False] and run["ruling"]["answer"] == "no"
 
 
+@needs_library
 def test_a_draft_is_returned_once_beside_its_quotes_and_kept_if_time_runs_out(monkeypatch):
     save = ("save_evidence", {"source": "form:P1", "quote": "Aurora keeps the key.", "point": "p"})
     end = ("submit_ruling", {"answer": "no", "summary": "s", "reasons": [{"text": "Nobody holds a key", "evidence": [1]}]})
@@ -223,6 +234,7 @@ def test_a_draft_is_returned_once_beside_its_quotes_and_kept_if_time_runs_out(mo
     assert run["ruling"]["answer"] == "no" and run["status"] == "escalated" and "ran out of room" in run["flags"][-1]
 
 
+@needs_library
 def test_a_reply_cut_off_for_length_does_not_end_the_run():
     chat, first = play([("check_limits", {})], "x", "y"), []
 
@@ -236,6 +248,7 @@ def test_a_reply_cut_off_for_length_does_not_end_the_run():
     assert run["steps"] == 3 and "cut off for length" not in run["note"]
 
 
+@needs_library
 def test_a_refused_draft_is_kept_without_its_unsupported_reasons_if_time_runs_out(monkeypatch):
     monkeypatch.setattr(config, "MAX_STEPS", 2)
     save = ("save_evidence", {"source": "form:P1", "quote": "Aurora keeps the key.", "point": "p"})
@@ -250,6 +263,7 @@ def test_a_law_that_was_never_cited_is_flagged():
     assert not checker.laws(requests.get("P3"))
 
 
+@needs_library
 def test_each_partys_customer_record_is_opened_first():
     opened = [a["doc_id"] for n, a in investigator.opening_checks(requests.get("P1")) if n == "read_company"]
     assert opened == ["hubspot/company-aurora-health-systems", "hubspot/company-praxis-clinical-research"]
@@ -267,10 +281,12 @@ def test_a_no_against_the_capacity_arithmetic_is_flagged():
     assert checker.second_look(form, r, []) == ["The answer is no, but the arithmetic says the job fits."]
 
 
+@needs_library
 def test_search_finds_real_company_documents():
     assert HQ in [h["id"] for h in documents.search("EuroGuard Health Systems", "hubspot")]
 
 
+@needs_library
 def test_one_search_never_floods_the_step():
     for q in ("capacity reservation pool policy", "shared pool Standard capacity reserve", "data sharing request review ruling"):
         assert len(ToolBox(requests.get("P5")).call("search_company", {"query": q})[0]) < 4500
@@ -283,6 +299,7 @@ def test_missing_facts_send_a_yes_but_not_a_no_for_a_closer_look():
 
 
 # ---- the record ----
+@needs_library
 def test_history_cannot_be_rewritten():
     run, _ = go("P2", *GOOD_P2)
     store.decide(run["id"], "Sam", "approve")
@@ -298,6 +315,7 @@ def test_history_cannot_be_rewritten():
 HOST = {"origin": "http://testserver"}
 
 
+@needs_library
 def test_every_citation_is_a_link_and_the_quote_is_highlighted():
     run, _ = go("P2", *GOOD_P2)
     c = TestClient(server.app)
@@ -315,6 +333,7 @@ def test_all_pages_open():
     assert c.get("/requests/nope").status_code == 404
 
 
+@needs_library
 def test_decisions_need_a_reason_and_a_local_page():
     run, _ = go("P2", *GOOD_P2)
     c = TestClient(server.app)
@@ -335,6 +354,7 @@ def test_text_from_models_and_documents_cannot_run_in_the_page():
 
 
 # ---- the real model layer, talking to a local stand-in server ----
+@needs_library
 def test_a_run_over_the_network_in_openai_format(monkeypatch):
     import threading
     from http.server import BaseHTTPRequestHandler, HTTPServer

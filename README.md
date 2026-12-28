@@ -72,7 +72,7 @@ python -m pytest -q
 python -m transfer_review.server
 ```
 
-Then open http://127.0.0.1:8790. The tests use a scripted stand-in for the model, so they cost nothing.
+Then open http://127.0.0.1:8790. The tests use a scripted stand-in for the model, so they cost nothing. With the document library in place, all 46 run. Without it, 29 run and 17 are skipped, and pytest says why.
 
 It works with any model provider. Set the model in `settings.env` and its price in `transfer_review/models.csv`; a model with no price is refused before any call.
 DeepSeek models: US-based zero-data-retention (ZDR) hosts only, such as Amazon Bedrock, Together AI, Fireworks AI. Never DeepSeek's own API (api.deepseek.com).
